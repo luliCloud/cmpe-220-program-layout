@@ -1,0 +1,6 @@
+Memory contents from 0x00FC to 0x00FF:
+0x00FC: 0x1234
+0x00FE: 0xABCD
+Memory contents: empty
+Invalid start address: 0x0001
+Memory is unavailable.

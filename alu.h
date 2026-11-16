@@ -1,15 +1,10 @@
 #ifndef ALU_H
 #define ALU_H
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
-typedef struct{
-    bool n;
-    bool z;
-    bool c;
-    bool v;
-}Flags;
+#include "flags.h"
 
 uint16_t alu_add(uint16_t a, uint16_t b, Flags *flags);
 uint16_t alu_sub(uint16_t a, uint16_t b, Flags *flags);
