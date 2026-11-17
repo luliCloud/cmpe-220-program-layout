@@ -1,20 +1,33 @@
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -Werror
+CPPFLAGS ?= -I.
 
+BUILD_DIR := build
 TEST_BUILD_DIR := build/tests
+
+CPU_APP := $(BUILD_DIR)/cmpe220_cpu
 MEMORY_TEST := $(TEST_BUILD_DIR)/test_memory
 SPECIAL_REGISTERS_TEST := $(TEST_BUILD_DIR)/test_special_registers
 
-.PHONY: all test clean
+.PHONY: all test run clean
 
 all: test
 
-test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST)
+test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(CPU_APP)
 	$(MEMORY_TEST)
 	$(SPECIAL_REGISTERS_TEST)
+	$(CPU_APP)
 	$(MEMORY_TEST) --print-fixture > $(TEST_BUILD_DIR)/memory_print.actual
 	diff -u tests/expected/memory_print.txt $(TEST_BUILD_DIR)/memory_print.actual
 	@echo "All tests passed."
+
+run: $(CPU_APP)
+	$(CPU_APP)
+
+$(CPU_APP): main.c cpu.c cpu.h alu.c alu.h gpr.c gpr.h memory.c memory.h \
+	special_registers.c special_registers.h flags.h | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) \
+	main.c cpu.c alu.c gpr.c memory.c special_registers.c -o $@
 
 $(MEMORY_TEST): tests/test_memory.c memory.c memory.h special_registers.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_memory.c memory.c -o $@
@@ -22,8 +35,11 @@ $(MEMORY_TEST): tests/test_memory.c memory.c memory.h special_registers.h flags.
 $(SPECIAL_REGISTERS_TEST): tests/test_special_registers.c special_registers.c special_registers.h alu.c alu.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_special_registers.c special_registers.c alu.c -o $@
 
+$(BUILD_DIR):
+	mkdir -p $@
+
 $(TEST_BUILD_DIR):
 	mkdir -p $@
 
 clean:
-	rm -rf build
+	rm -rf $(BUILD_DIR)
