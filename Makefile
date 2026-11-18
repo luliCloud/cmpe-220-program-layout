@@ -8,14 +8,16 @@ TEST_BUILD_DIR := build/tests
 CPU_APP := $(BUILD_DIR)/cmpe220_cpu
 MEMORY_TEST := $(TEST_BUILD_DIR)/test_memory
 SPECIAL_REGISTERS_TEST := $(TEST_BUILD_DIR)/test_special_registers
+ALU_TEST := $(TEST_BUILD_DIR)/test_alu
 
 .PHONY: all test run clean
 
 all: test
 
-test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(CPU_APP)
+test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(ALU_TEST) $(CPU_APP)
 	$(MEMORY_TEST)
 	$(SPECIAL_REGISTERS_TEST)
+	$(ALU_TEST)
 	$(CPU_APP)
 	$(MEMORY_TEST) --print-fixture > $(TEST_BUILD_DIR)/memory_print.actual
 	diff -u tests/expected/memory_print.txt $(TEST_BUILD_DIR)/memory_print.actual
@@ -32,8 +34,11 @@ $(CPU_APP): main.c cpu.c cpu.h alu.c alu.h gpr.c gpr.h memory.c memory.h \
 $(MEMORY_TEST): tests/test_memory.c memory.c memory.h special_registers.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_memory.c memory.c -o $@
 
-$(SPECIAL_REGISTERS_TEST): tests/test_special_registers.c special_registers.c special_registers.h alu.c alu.h flags.h | $(TEST_BUILD_DIR)
-	$(CC) $(CFLAGS) -I. tests/test_special_registers.c special_registers.c alu.c -o $@
+$(SPECIAL_REGISTERS_TEST): tests/test_special_registers.c special_registers.c special_registers.h alu.c alu.h gpr.c gpr.h memory.c memory.h flags.h | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) -I. tests/test_special_registers.c special_registers.c alu.c gpr.c memory.c -o $@
+
+$(ALU_TEST): tests/test_alu.c alu.c alu.h cpu.c cpu.h gpr.c gpr.h memory.c memory.h special_registers.c special_registers.h flags.h | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) -I. tests/test_alu.c alu.c cpu.c gpr.c memory.c special_registers.c -o $@
 
 $(BUILD_DIR):
 	mkdir -p $@

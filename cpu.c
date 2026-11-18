@@ -8,6 +8,7 @@ void init_cpu(CPU *cpu){
     init_gpr(&cpu->gpr);
     init_special_registers(&cpu->spr);
     init_memory(&cpu->memory);
+    cpu->halted = false;
 }
 
 void execute_instruction(CPU *cpu){

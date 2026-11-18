@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "alu.h"
+#include "memory.h"
 #include "special_registers.h"
 
 static int tests_run;
@@ -35,6 +36,7 @@ static void test_initialization(void) {
     CHECK(registers.ir == 0);
     CHECK(registers.mar == 0);
     CHECK(registers.mdr == 0);
+    CHECK(registers.sp == MEMORY_SIZE);
     CHECK(registers.flags.n == false);
     CHECK(registers.flags.z == false);
     CHECK(registers.flags.c == false);

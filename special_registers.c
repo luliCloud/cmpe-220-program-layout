@@ -1,3 +1,4 @@
+#include "memory.h"
 #include "special_registers.h"
 
 void init_special_registers(SpecialRegisters *registers) {
@@ -9,6 +10,7 @@ void init_special_registers(SpecialRegisters *registers) {
     registers->ir = 0;
     registers->mar = 0;
     registers->mdr = 0;
+    registers->sp = MEMORY_SIZE;
 
     registers->flags.n = false;
     registers->flags.z = false;
