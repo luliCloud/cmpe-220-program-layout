@@ -1,45 +1,65 @@
-# CMPE 220 CPU Simulator
+# CMPE 220 Program Layout & Execution
 
-A C11 simulation of a 16-bit CPU with 16 registers, an ALU, special-purpose registers, flags, and 256 bytes of RAM.
+A C11 software simulation of a 16-bit CPU. This repository is the independent starting point for Project 2 and reuses the tested CPU, ISA, ALU, registers, flags, RAM, and fetch-decode-execute cycle from the CPU Design project.
 
-## Run
+## Requirements
 
-Requires `make` and a C11 compiler (`cc`, Clang, or GCC).
+- `make`
+- A C11 compiler (`cc`, Clang, or GCC)
+
+## Build and Run
 
 ```sh
-make test   # Build everything and run all automated tests
-make run    # Run both CPU programs with a full FDE trace
-make run-c  # Run only the original factorial C program
+make test   # Build and run all automated tests
+make run    # Run the CPU simulator and print the FDE trace
+make run-c  # Run the current C factorial reference program
 make clean  # Remove generated build files
 ```
 
-The main command for demonstrating the CPU is:
+The commands work on macOS with Apple Clang and on Linux with GCC or Clang.
 
-```sh
-make run
+## Project 2 Goal
+
+The final program will:
+
+1. Define a recursive function in C and call it from `main`.
+2. Hand-translate the C program into this CPU's assembly and binary instructions.
+3. Load the executable instructions into simulated RAM.
+4. Divide memory into code, data, heap, and stack segments.
+5. Display all four segments at program start, during every recursive call, and at program completion.
+6. Simulate and display each fetch-decode-execute CPU clock cycle.
+
+## Current Foundation
+
+- 16-bit instructions
+- 16 general-purpose registers
+- 256 bytes of byte-addressed RAM
+- `PC`, `IR`, `MAR`, `MDR`, and `SP` special-purpose registers
+- Zero, negative, carry, and signed-overflow flags
+- Arithmetic, memory, branch, stack, call, and return instructions
+- Automated memory, SPR, ALU, and CPU tests
+
+## Repository Layout
+
+| Path | Purpose |
+| --- | --- |
+| `main.c` | Loads machine code and runs the CPU clock |
+| `cpu.c`, `cpu.h` | Fetch, decode, and execute implementation |
+| `memory.c`, `memory.h` | Simulated RAM |
+| `special_registers.c`, `special_registers.h` | CPU special-purpose registers |
+| `alu.c`, `alu.h` | Arithmetic and logical operations |
+| `gpr.c`, `gpr.h` | General-purpose registers |
+| `opcode.h` | ISA opcodes and addressing modes |
+| `programs/` | C and assembly example programs |
+| `tests/` | Automated component and CPU tests |
+
+## Instruction Format
+
+```text
+15            12 11             8 7             5 4              0
++----------------+----------------+---------------+----------------+
+|   Operand 2    |   Operand 1    |     Mode      |     Opcode     |
++----------------+----------------+---------------+----------------+
 ```
 
-It runs:
-
-1. Direct assembly program: `(4 + 3) * 8 = 56`
-2. C-to-assembly program: `5! = 120`
-
-After every instruction, the simulator prints the decoded instruction, ALU inputs/result, SPR, flags, all GPRs, and RAM in hexadecimal, binary, and ASCII.
-
-## Program Files
-
-| File | Purpose |
-| --- | --- |
-| `main.c` | Loads machine code into RAM and runs the CPU clock/FDE trace |
-| `programs/arithmetic.asm` | Direct assembly example |
-| `programs/factorial.c` | Original factorial program written in C |
-| `programs/factorial.asm` | Hand translation from C into our ISA |
-| `tests/` | Memory, SPR, ALU, and full CPU tests |
-
-## Architecture
-
-- Instruction size: 16 bits
-- Instruction layout: `operand2[15:12] operand1[11:8] mode[7:5] opcode[4:0]`
-- RAM: 256 byte-addressed bytes, storing 128 little-endian 16-bit words
-- Registers: 16 general-purpose registers plus `PC`, `IR`, `MAR`, `MDR`, and `SP`
-- Flags: zero (`Z`), negative (`N`), carry (`C`), and signed overflow (`V`)
+RAM stores each 16-bit instruction as two bytes in little-endian order.
