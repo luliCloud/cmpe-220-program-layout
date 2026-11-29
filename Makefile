@@ -6,20 +6,22 @@ BUILD_DIR := build
 TEST_BUILD_DIR := build/tests
 
 CPU_APP := $(BUILD_DIR)/cmpe220_cpu
+FACTORIAL_APP := $(BUILD_DIR)/factorial_reference
 MEMORY_TEST := $(TEST_BUILD_DIR)/test_memory
 SPECIAL_REGISTERS_TEST := $(TEST_BUILD_DIR)/test_special_registers
 ALU_TEST := $(TEST_BUILD_DIR)/test_alu
 CPU_TEST := $(TEST_BUILD_DIR)/test_cpu
 
-.PHONY: all test run clean
+.PHONY: all test run run-c clean
 
 all: test
 
-test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(ALU_TEST) $(CPU_TEST) $(CPU_APP)
+test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(ALU_TEST) $(CPU_TEST) $(CPU_APP) $(FACTORIAL_APP)
 	$(MEMORY_TEST)
 	$(SPECIAL_REGISTERS_TEST)
 	$(ALU_TEST)
 	$(CPU_TEST)
+	$(FACTORIAL_APP)
 	$(CPU_APP)
 	$(MEMORY_TEST) --print-fixture > $(TEST_BUILD_DIR)/memory_print.actual
 	diff -u tests/expected/memory_print.txt $(TEST_BUILD_DIR)/memory_print.actual
@@ -28,10 +30,16 @@ test: $(MEMORY_TEST) $(SPECIAL_REGISTERS_TEST) $(ALU_TEST) $(CPU_TEST) $(CPU_APP
 run: $(CPU_APP)
 	$(CPU_APP)
 
+run-c: $(FACTORIAL_APP)
+	$(FACTORIAL_APP)
+
 $(CPU_APP): main.c cpu.c cpu.h alu.c alu.h gpr.c gpr.h memory.c memory.h \
 	special_registers.c special_registers.h flags.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) \
 	main.c cpu.c alu.c gpr.c memory.c special_registers.c -o $@
+
+$(FACTORIAL_APP): programs/factorial.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) programs/factorial.c -o $@
 
 $(MEMORY_TEST): tests/test_memory.c memory.c memory.h special_registers.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_memory.c memory.c -o $@

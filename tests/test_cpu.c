@@ -296,6 +296,38 @@ static void test_stack_and_control_execution(void) {
     CHECK(cpu.spr.pc == 2);
 }
 
+static void test_factorial_program(void) {
+    static const uint16_t program[] = {
+        0x1021u,
+        0x5121u,
+        0x1130u,
+        0x0ED2u,
+        0x1006u,
+        0x1125u,
+        0x04D1u,
+        0x0F83u,
+        0x001Bu
+    };
+    CPU cpu;
+    unsigned cycles = 0;
+
+    init_cpu(&cpu);
+    for(size_t index = 0; index < sizeof(program) / sizeof(program[0]); index++) {
+        write_word(&cpu, (uint16_t)(index * 2u), program[index]);
+    }
+
+    while(!cpu.halted && cycles < 64) {
+        execute_instruction(&cpu);
+        cycles++;
+    }
+
+    CHECK(cpu.halted == true);
+    CHECK(cycles == 26);
+    CHECK(gpr_read(&cpu.gpr, 0) == 120);
+    CHECK(gpr_read(&cpu.gpr, 1) == 1);
+    CHECK(read_word(&cpu, 0x1E) == 120);
+}
+
 int main(void) {
     test_opcode_values();
     test_mode_values();
@@ -304,6 +336,7 @@ int main(void) {
     test_arithmetic_and_logic_execution();
     test_branch_execution();
     test_stack_and_control_execution();
+    test_factorial_program();
 
     if (tests_failed != 0) {
         fprintf(stderr, "%d of %d CPU checks failed.\n", tests_failed, tests_run);

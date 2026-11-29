@@ -5,7 +5,7 @@
 #include "cpu.h"
 
 #define TRACE_WORDS 16
-#define MAX_CLOCK_CYCLES 32
+#define MAX_CLOCK_CYCLES 64
 
 typedef struct {
     uint16_t machine_code;
@@ -19,6 +19,19 @@ static const ProgramWord arithmetic_program[] = {
     {0x8221u, "LDI   R2, 8"},
     {0x2006u, "MUL   R0, R2"},
     /* Direct-memory operand 0xF selects word 15: byte address 15 * 2 = 0x1E. */
+    {0x0F83u, "STORE [0x1E], R0"},
+    {0x001Bu, "HALT"}
+};
+
+static const ProgramWord factorial_program[] = {
+    {0x1021u, "LDI   R0, 1"},
+    {0x5121u, "LDI   R1, 5"},
+    {0x1130u, "CMP   R1, 1"},
+    {0x0ED2u, "JE    0x0E"},
+    {0x1006u, "MUL   R0, R1"},
+    {0x1125u, "SUB   R1, 1"},
+    /* Return to the loop condition (CMP) at byte address 0x04. */
+    {0x04D1u, "JMP   0x04"},
     {0x0F83u, "STORE [0x1E], R0"},
     {0x001Bu, "HALT"}
 };
@@ -88,28 +101,74 @@ static void print_gpr(const CPU *cpu) {
     }
 }
 
-static void print_cpu_state(
+static int is_binary_alu_opcode(Opcode opcode) {
+    return (opcode >= ADD && opcode <= AND) ||
+        (opcode >= XOR && opcode <= CMP);
+}
+
+static uint16_t second_alu_operand(
     const CPU *cpu,
+    const DecodedInstruction *decoded
+) {
+    if(decoded->mode == MODE_REGISTER_REGISTER) {
+        return gpr_read(&cpu->gpr, decoded->operand2);
+    }
+
+    return decoded->operand2;
+}
+
+static void print_alu_trace(
+    const CPU *before,
+    const CPU *after,
+    const DecodedInstruction *decoded
+) {
+    if(is_binary_alu_opcode(decoded->opcode)) {
+        uint16_t input_a = gpr_read(&before->gpr, decoded->operand1);
+        uint16_t input_b = second_alu_operand(before, decoded);
+        uint16_t result = decoded->opcode == CMP
+            ? (uint16_t)(input_a - input_b)
+            : gpr_read(&after->gpr, decoded->operand1);
+
+        printf("ALU     operation=%-3s inputA=0x%04X inputB=0x%04X result=0x%04X\n",
+            opcode_name(decoded->opcode), input_a, input_b, result);
+        return;
+    }
+
+    if(decoded->opcode == NOT) {
+        printf("ALU     operation=NOT inputA=0x%04X result=0x%04X\n",
+            gpr_read(&before->gpr, decoded->operand1),
+            gpr_read(&after->gpr, decoded->operand1));
+        return;
+    }
+
+    puts("ALU     not used by this instruction");
+}
+
+static void print_cpu_state(
+    const CPU *before,
+    const CPU *after,
     unsigned cycle,
     uint16_t fetched_address
 ) {
-    DecodedInstruction decoded = decode_instruction(cpu->spr.ir);
+    DecodedInstruction decoded = decode_instruction(after->spr.ir);
 
     printf("\n========== CLOCK %02u ==========\n", cycle);
     printf("FETCH   address=0x%04X  IR=0x%04X  ",
-        fetched_address, cpu->spr.ir);
-    print_binary16(cpu->spr.ir);
+        fetched_address, after->spr.ir);
+    print_binary16(after->spr.ir);
     putchar('\n');
     printf("DECODE  opcode=%-5s mode=%-12s op1=%u op2=%u\n",
         opcode_name(decoded.opcode), mode_name(decoded.mode),
         decoded.operand1, decoded.operand2);
+    print_alu_trace(before, after, &decoded);
     printf("SPR     PC=0x%04X IR=0x%04X MAR=0x%04X MDR=0x%04X SP=0x%04X\n",
-        cpu->spr.pc, cpu->spr.ir, cpu->spr.mar, cpu->spr.mdr, cpu->spr.sp);
+        after->spr.pc, after->spr.ir, after->spr.mar,
+        after->spr.mdr, after->spr.sp);
     printf("FLAGS   Z=%u N=%u C=%u V=%u\n",
-        cpu->spr.flags.z, cpu->spr.flags.n,
-        cpu->spr.flags.c, cpu->spr.flags.v);
-    print_gpr(cpu);
-    print_ram(cpu);
+        after->spr.flags.z, after->spr.flags.n,
+        after->spr.flags.c, after->spr.flags.v);
+    print_gpr(after);
+    print_ram(after);
 }
 
 static int load_program(
@@ -149,9 +208,10 @@ static int run_program(CPU *cpu) {
 
     while(!cpu->halted && cycle < MAX_CLOCK_CYCLES) {
         uint16_t fetched_address = cpu->spr.pc;
+        CPU before = *cpu;
         execute_instruction(cpu);
         cycle++;
-        print_cpu_state(cpu, cycle, fetched_address);
+        print_cpu_state(&before, cpu, cycle, fetched_address);
     }
 
     if(!cpu->halted) {
@@ -163,31 +223,63 @@ static int run_program(CPU *cpu) {
     return 1;
 }
 
-int main(void) {
+static int run_example(
+    const char *title,
+    const ProgramWord *program,
+    size_t instruction_count,
+    uint16_t expected
+) {
     CPU cpu;
-    size_t instruction_count =
-        sizeof(arithmetic_program) / sizeof(arithmetic_program[0]);
 
     init_cpu(&cpu);
-    if(!load_program(&cpu, arithmetic_program, instruction_count)) {
-        fputs("Unable to load the assembly program into RAM.\n", stderr);
-        return 1;
+    if(!load_program(&cpu, program, instruction_count)) {
+        fputs("Unable to load the program into RAM.\n", stderr);
+        return 0;
     }
 
-    puts("CMPE 220 16-bit CPU Simulator");
-    puts("Example 1: Direct assembly program -- (4 + 3) * 8");
-    print_program_listing(arithmetic_program, instruction_count);
+    printf("\n============================================================\n");
+    puts(title);
+    print_program_listing(program, instruction_count);
     puts("\nInitial state");
     print_gpr(&cpu);
     print_ram(&cpu);
 
     if(!run_program(&cpu)) {
+        return 0;
+    }
+
+    printf("\nRESULT  R0=%u  RAM[0x1E]=%u  expected=%u\n",
+        gpr_read(&cpu.gpr, 0), memory_word(&cpu.memory, 0x1E), expected);
+
+    return gpr_read(&cpu.gpr, 0) == expected &&
+        memory_word(&cpu.memory, 0x1E) == expected;
+}
+
+int main(void) {
+    size_t arithmetic_count =
+        sizeof(arithmetic_program) / sizeof(arithmetic_program[0]);
+    size_t factorial_count =
+        sizeof(factorial_program) / sizeof(factorial_program[0]);
+
+    puts("CMPE 220 16-bit CPU Simulator");
+
+    if(!run_example(
+        "Example 1: Direct assembly program -- (4 + 3) * 8",
+        arithmetic_program,
+        arithmetic_count,
+        56
+    )) {
         return 1;
     }
 
-    printf("\nRESULT  R0=%u  RAM[0x1E]=%u  expected=56\n",
-        gpr_read(&cpu.gpr, 0), memory_word(&cpu.memory, 0x1E));
+    if(!run_example(
+        "Example 2: C-to-assembly program -- factorial(5)",
+        factorial_program,
+        factorial_count,
+        120
+    )) {
+        return 1;
+    }
 
-    return gpr_read(&cpu.gpr, 0) == 56 &&
-        memory_word(&cpu.memory, 0x1E) == 56 ? 0 : 1;
+    return 0;
 }
