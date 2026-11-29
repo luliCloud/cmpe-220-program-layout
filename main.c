@@ -13,11 +13,12 @@ typedef struct {
 } ProgramWord;
 
 static const ProgramWord arithmetic_program[] = {
-    {0x5021u, "LDI   R0, 5"},
+    {0x4021u, "LDI   R0, 4"},
     {0x3121u, "LDI   R1, 3"},
     {0x1004u, "ADD   R0, R1"},
-    {0x2221u, "LDI   R2, 2"},
+    {0x8221u, "LDI   R2, 8"},
     {0x2006u, "MUL   R0, R2"},
+    /* Direct-memory operand 0xF selects word 15: byte address 15 * 2 = 0x1E. */
     {0x0F83u, "STORE [0x1E], R0"},
     {0x001Bu, "HALT"}
 };
@@ -174,7 +175,7 @@ int main(void) {
     }
 
     puts("CMPE 220 16-bit CPU Simulator");
-    puts("Example 1: Direct assembly program -- (5 + 3) * 2");
+    puts("Example 1: Direct assembly program -- (4 + 3) * 8");
     print_program_listing(arithmetic_program, instruction_count);
     puts("\nInitial state");
     print_gpr(&cpu);
@@ -184,9 +185,9 @@ int main(void) {
         return 1;
     }
 
-    printf("\nRESULT  R0=%u  RAM[0x1E]=%u  expected=16\n",
+    printf("\nRESULT  R0=%u  RAM[0x1E]=%u  expected=56\n",
         gpr_read(&cpu.gpr, 0), memory_word(&cpu.memory, 0x1E));
 
-    return gpr_read(&cpu.gpr, 0) == 16 &&
-        memory_word(&cpu.memory, 0x1E) == 16 ? 0 : 1;
+    return gpr_read(&cpu.gpr, 0) == 56 &&
+        memory_word(&cpu.memory, 0x1E) == 56 ? 0 : 1;
 }

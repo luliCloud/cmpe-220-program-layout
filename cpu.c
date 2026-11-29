@@ -58,6 +58,11 @@ static int valid_word_address(uint16_t address){
 }
 
 static uint16_t direct_address(uint8_t operand){
+    /*
+     * The 4-bit operand is a word index (0-15), not a byte address.
+     * RAM is byte-addressed and each 16-bit word occupies 2 bytes, so the
+     * word index must be multiplied by 2 to get its starting byte address.
+     */
     return (uint16_t)operand * 2u;
 }
 

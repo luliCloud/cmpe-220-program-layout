@@ -16,6 +16,8 @@ The datapath is built from separate modules (general-purpose registers, special 
 
 `init_cpu` clears the registers, flags, and memory. `fetch_instruction` copies `PC` into `MAR`, reads that word into `MDR` and `IR`, then adds 2 to `PC`.
 
+For direct-memory instructions, the 4-bit memory operand is a word index from 0 through 15, not a byte address. Because RAM is byte-addressed and one 16-bit word occupies two bytes, the CPU calculates the starting byte address as `operand * 2`. For example, operand `0xF` selects word 15 at byte address `0x1E`.
+
 ## Build and test
 
 Requires a C11 compiler (`cc` by default) and `make`.
@@ -26,7 +28,7 @@ make run    # build and run the simulator
 make clean  # remove the build directory
 ```
 
-`make test` runs the memory, special-register, ALU, and CPU tests; runs the simulator; and checks the memory print fixture. `make run` executes a manually encoded assembly program for `(5 + 3) * 2`. After every instruction it prints the decoded instruction, SPR, flags, all GPRs, and a 16-word RAM block in hexadecimal, binary, and ASCII.
+`make test` runs the memory, special-register, ALU, and CPU tests; runs the simulator; and checks the memory print fixture. `make run` executes a manually encoded assembly program for `(4 + 3) * 8`. After every instruction it prints the decoded instruction, SPR, flags, all GPRs, and a 16-word RAM block in hexadecimal, binary, and ASCII.
 
 ## Layout
 
