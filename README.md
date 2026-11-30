@@ -1,6 +1,7 @@
 # CMPE 220 Program Layout & Execution
 
-A C11 software simulation of a 16-bit CPU. This repository is the independent starting point for Project 2 and reuses the tested CPU, ISA, ALU, registers, flags, RAM, and fetch-decode-execute cycle from the CPU Design project.
+A C11 simulation of recursive `factorial(5)` running on the team's 16-bit CPU
+with a four-segment program layout.
 
 ## Requirements
 
@@ -11,23 +12,23 @@ A C11 software simulation of a 16-bit CPU. This repository is the independent st
 
 ```sh
 make test   # Build and run all automated tests
-make run    # Run the CPU simulator and print the FDE trace
-make run-c  # Run the current C factorial reference program
+make run    # Run recursive factorial on the simulated CPU
+make run-c  # Run the original recursive C reference program
 make clean  # Remove generated build files
 ```
 
 The commands work on macOS with Apple Clang and on Linux with GCC or Clang.
 
-## Project 2 Goal
+## Project 2 Program
 
-The final program will:
+The program:
 
-1. Define a recursive function in C and call it from `main`.
-2. Hand-translate the C program into this CPU's assembly and binary instructions.
-3. Load the executable instructions into simulated RAM.
-4. Divide memory into code, data, heap, and stack segments.
-5. Display all four segments at program start, during every recursive call, and at program completion.
-6. Simulate and display each fetch-decode-execute CPU clock cycle.
+1. Defines `factorial()` recursively in C and calls it from `main`.
+2. Hand-translates the C program into the team's assembly and binary ISA.
+3. Loads instructions into Code and input/result values into Data.
+4. Reserves separate Code, Data, Heap, and Stack segments.
+5. Displays the initial and final four-segment memory states.
+6. Simulates and displays each fetch-decode-execute CPU clock cycle.
 
 ## Current Foundation
 

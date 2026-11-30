@@ -35,10 +35,12 @@ run: $(CPU_APP)
 run-c: $(FACTORIAL_APP)
 	$(FACTORIAL_APP)
 
-$(CPU_APP): main.c cpu.c cpu.h alu.c alu.h gpr.c gpr.h memory.c memory.h memory_layout.h \
+$(CPU_APP): main.c programs/factorial_program.c programs/factorial_program.h \
+	cpu.c cpu.h alu.c alu.h gpr.c gpr.h memory.c memory.h memory_layout.h \
 	special_registers.c special_registers.h flags.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) \
-	main.c cpu.c alu.c gpr.c memory.c special_registers.c -o $@
+	main.c programs/factorial_program.c cpu.c alu.c gpr.c memory.c \
+	special_registers.c -o $@
 
 $(FACTORIAL_APP): programs/factorial.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) programs/factorial.c -o $@

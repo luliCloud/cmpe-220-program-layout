@@ -80,12 +80,12 @@ maximum usage is 18 of the available 64 stack bytes.
 
 | Address | Value |
 | --- | --- |
-| `0x00FE` | Return to `main` |
+| `0x00FE` | `0x000A`: return to `main` after its `CALL` |
 | `0x00FC` | Saved `n = 5` |
-| `0x00FA` | Return to `factorial(5)` |
+| `0x00FA` | `0x001C`: return to `factorial(5)` after recursive `CALL` |
 | `0x00F8` | Saved `n = 4` |
-| `0x00F6` | Return to `factorial(4)` |
+| `0x00F6` | `0x001C`: return to `factorial(4)` after recursive `CALL` |
 | `0x00F4` | Saved `n = 3` |
-| `0x00F2` | Return to `factorial(3)` |
+| `0x00F2` | `0x001C`: return to `factorial(3)` after recursive `CALL` |
 | `0x00F0` | Saved `n = 2` |
-| `0x00EE` | Return to `factorial(2)`; current `SP` |
+| `0x00EE` | `0x001C`: return to `factorial(2)`; current `SP` |
