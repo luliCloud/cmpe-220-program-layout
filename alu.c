@@ -1,5 +1,6 @@
 #include "alu.h"
 #include "cpu.h"
+#include "memory_layout.h"
 
 uint16_t alu_add(uint16_t a, uint16_t b, Flags *flags){
     uint32_t sum = (uint32_t)a + (uint32_t)b;
@@ -277,7 +278,9 @@ int alu_jmp(CPU *cpu, uint16_t address){
 }
 
 static int push_word(CPU *cpu, uint16_t value){
-    if(cpu == NULL || cpu -> spr.sp < 2 || (cpu -> spr.sp % 2) != 0){
+    if(cpu == NULL || cpu -> spr.sp <= STACK_LOW_ADDRESS ||
+        cpu -> spr.sp > STACK_EMPTY_ADDRESS ||
+        (cpu -> spr.sp % WORD_SIZE_BYTES) != 0){
         return 0;
     }
 
@@ -303,7 +306,9 @@ static int pop_word(CPU *cpu, uint16_t *value){
         return 0;
     }
 
-    if(cpu -> spr.sp >= MEMORY_SIZE || (cpu -> spr.sp % 2) != 0){
+    if(cpu -> spr.sp < STACK_LOW_ADDRESS ||
+        cpu -> spr.sp >= STACK_EMPTY_ADDRESS ||
+        (cpu -> spr.sp % WORD_SIZE_BYTES) != 0){
         return 0;
     }
 

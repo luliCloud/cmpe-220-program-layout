@@ -174,25 +174,25 @@ static void test_data_movement_and_control(void) {
     alu_halt(NULL);
 }
 
-static void test_stack_fills_memory(void) {
+static void test_stack_stays_in_segment(void) {
     CPU cpu;
     init_cpu(&cpu);
     CHECK(alu_ldi(&cpu, 0, 0x0001) == 1);
 
-    for (unsigned word = 0; word < MEMORY_SIZE / 2; word++) {
+    for (unsigned word = 0; word < STACK_CAPACITY_WORDS; word++) {
         CHECK(alu_push(&cpu, 0) == 1);
     }
 
-    CHECK(cpu.spr.sp == 0);
+    CHECK(cpu.spr.sp == STACK_LOW_ADDRESS);
     CHECK(alu_push(&cpu, 0) == 0);
-    CHECK(cpu.spr.sp == 0);
+    CHECK(cpu.spr.sp == STACK_LOW_ADDRESS);
 
-    for (unsigned word = 0; word < MEMORY_SIZE / 2; word++) {
+    for (unsigned word = 0; word < STACK_CAPACITY_WORDS; word++) {
         CHECK(alu_pop(&cpu, 1) == 1);
     }
 
     CHECK(gpr_read(&cpu.gpr, 1) == 0x0001);
-    CHECK(cpu.spr.sp == MEMORY_SIZE);
+    CHECK(cpu.spr.sp == STACK_EMPTY_ADDRESS);
     CHECK(alu_pop(&cpu, 1) == 0);
 }
 
@@ -200,7 +200,7 @@ int main(void) {
     test_mod_inc_dec_neg();
     test_shifts();
     test_data_movement_and_control();
-    test_stack_fills_memory();
+    test_stack_stays_in_segment();
 
     if (tests_failed != 0) {
         fprintf(stderr, "%d of %d ALU checks failed.\n", tests_failed, tests_run);

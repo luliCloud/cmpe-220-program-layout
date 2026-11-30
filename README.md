@@ -52,6 +52,7 @@ The final program will:
 | `opcode.h` | ISA opcodes and addressing modes |
 | `programs/` | C and assembly example programs |
 | `tests/` | Automated component and CPU tests |
+| `docs/memory-layout.md` | Four memory segments and recursive stack-frame design |
 
 ## Instruction Format
 

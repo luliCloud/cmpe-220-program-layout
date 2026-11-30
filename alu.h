@@ -39,8 +39,9 @@ uint16_t alu_sar(uint16_t value, uint16_t count, Flags *flags);
  * LOAD and STORE move one little-endian word at an even address. They return
  * 0 when the register or address is invalid, and leave the CPU unchanged.
  *
- * The stack pointer starts at the end of memory and grows downward. PUSH and
- * CALL fail when the stack is full. POP and RET fail when it is empty.
+ * The stack pointer starts at 0x0100 and grows downward within 0x00C0-0x00FF.
+ * PUSH and CALL fail before they can overwrite the heap segment. POP and RET
+ * fail when the stack is empty.
  * CALL pushes the current program counter, then sets PC to address.
  * HALT sets the halted flag. NOP changes nothing.
  */

@@ -2,10 +2,10 @@
 #define MEMORY_H
 
 #include <stdint.h>
+#include "memory_layout.h"
 #include "special_registers.h"
 
 /** 256 bytes = 128 16-bit (2 bytes each) words */
-#define MEMORY_SIZE 256
 
 typedef struct {
     uint8_t data[MEMORY_SIZE];
