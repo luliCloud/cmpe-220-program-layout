@@ -1,6 +1,7 @@
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "cpu.h"
 #include "memory_layout.h"
@@ -131,28 +132,228 @@ static void print_all_segments(const CPU *cpu, const char *title) {
     print_segment(cpu, "STACK", STACK_LOW_ADDRESS, STACK_HIGH_LIMIT);
 }
 
+static uint16_t trace_instruction_address(
+    const DecodedInstruction *instruction
+) {
+    return (uint16_t)(((uint16_t)instruction->operand2 << 4) |
+        instruction->operand1);
+}
+
+static uint16_t trace_direct_address(uint8_t operand) {
+    return (uint16_t)operand * WORD_SIZE_BYTES;
+}
+
+static uint16_t trace_binary_right(
+    const CPU *before,
+    const DecodedInstruction *instruction
+) {
+    if(instruction->mode == MODE_REGISTER_REGISTER) {
+        return gpr_read(&before->gpr, instruction->operand2);
+    }
+
+    return instruction->operand2;
+}
+
+static void print_gpr_state(const CPU *cpu) {
+    for(unsigned row = 0u; row < GPR_COUNT; row += 4u) {
+        fputs(row == 0u ? "GPR:   " : "       ", stdout);
+        for(unsigned index = row; index < row + 4u; index++) {
+            printf("R%02u=0x%04X%s",
+                index,
+                gpr_read(&cpu->gpr, index),
+                index + 1u == row + 4u ? "" : "  ");
+        }
+        putchar('\n');
+    }
+}
+
+static void print_alu_state(
+    const CPU *before,
+    const CPU *after,
+    const DecodedInstruction *instruction
+) {
+    uint16_t input_a = 0u;
+    uint16_t input_b = 0u;
+    uint16_t result = 0u;
+    const char *result_name = "NONE";
+
+    switch(instruction->opcode) {
+        case MOV:
+            input_a = gpr_read(&before->gpr, instruction->operand2);
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "DEST";
+            break;
+        case LDI:
+            input_b = instruction->operand2;
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "DEST";
+            break;
+        case LOAD:
+            input_a = instruction->mode == MODE_REGISTER_DIRECT_MEMORY
+                ? trace_direct_address(instruction->operand2)
+                : gpr_read(&before->gpr, instruction->operand2);
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "LOADED";
+            break;
+        case STORE:
+            input_a = gpr_read(&before->gpr, instruction->operand2);
+            input_b = instruction->mode == MODE_DIRECT_MEMORY_REGISTER
+                ? trace_direct_address(instruction->operand1)
+                : gpr_read(&before->gpr, instruction->operand1);
+            result = after->spr.mdr;
+            result_name = "STORED";
+            break;
+        case ADD:
+        case SUB:
+        case MUL:
+        case DIV:
+        case MOD:
+        case OR:
+        case AND:
+        case XOR:
+        case SHL:
+        case SHR:
+        case SAR:
+            input_a = gpr_read(&before->gpr, instruction->operand1);
+            input_b = trace_binary_right(before, instruction);
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "ALU";
+            break;
+        case NOT:
+            input_a = gpr_read(&before->gpr, instruction->operand1);
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "ALU";
+            break;
+        case CMP:
+            input_a = gpr_read(&before->gpr, instruction->operand1);
+            input_b = trace_binary_right(before, instruction);
+            result = (uint16_t)(input_a - input_b);
+            result_name = "COMPARE";
+            break;
+        case JMP:
+        case JE:
+        case JNE:
+        case JLT:
+        case JGT:
+        case CALL:
+            input_a = trace_instruction_address(instruction);
+            result = after->spr.pc;
+            result_name = "NEXT-PC";
+            break;
+        case PUSH:
+            input_a = gpr_read(&before->gpr, instruction->operand1);
+            result = after->spr.sp;
+            result_name = "NEW-SP";
+            break;
+        case POP:
+            input_a = before->spr.sp;
+            result = gpr_read(&after->gpr, instruction->operand1);
+            result_name = "POPPED";
+            break;
+        case RET:
+            input_a = before->spr.sp;
+            result = after->spr.pc;
+            result_name = "RETURN-PC";
+            break;
+        case NOP:
+            result = after->spr.pc;
+            result_name = "NEXT-PC";
+            break;
+        case HALT:
+            result = after->halted ? 1u : 0u;
+            result_name = "HALTED";
+            break;
+        default:
+            break;
+    }
+
+    printf("ALU:   OP=%-5s  A=0x%04X  B=0x%04X  %s=0x%04X\n",
+        opcode_name(instruction->opcode),
+        input_a,
+        input_b,
+        result_name,
+        result);
+}
+
+static void print_cpu_state(
+    unsigned cycle,
+    uint16_t fetched_address,
+    const CPU *before,
+    const CPU *after,
+    const DecodedInstruction *instruction
+) {
+    printf("\n---------------- CLOCK %02u ----------------\n", cycle);
+    printf("FETCH:  address=0x%04X  instruction=0x%04X\n",
+        fetched_address,
+        after->spr.ir);
+    printf("DECODE: opcode=%-5s  mode=%-12s  operand1=0x%X  operand2=0x%X\n",
+        opcode_name(instruction->opcode),
+        mode_name(instruction->mode),
+        instruction->operand1,
+        instruction->operand2);
+    printf("SPR:    PC=0x%04X  IR=0x%04X  MAR=0x%04X  MDR=0x%04X  SP=0x%04X\n",
+        after->spr.pc,
+        after->spr.ir,
+        after->spr.mar,
+        after->spr.mdr,
+        after->spr.sp);
+    print_gpr_state(after);
+    print_alu_state(before, after, instruction);
+    printf("FLAGS: Z=%u  N=%u  C=%u  V=%u\n",
+        after->spr.flags.z ? 1u : 0u,
+        after->spr.flags.n ? 1u : 0u,
+        after->spr.flags.c ? 1u : 0u,
+        after->spr.flags.v ? 1u : 0u);
+}
+
 static unsigned run_factorial(CPU *cpu) {
     unsigned cycle = 0u;
+    unsigned call_depth = 0u;
 
-    puts("\nTable 2. Fetch-Decode-Execute clock trace");
-    puts("Clock  Fetch   IR      Decode          PC      SP      R0      R1");
+    puts("\nTable 2. Complete Fetch-Decode-Execute CPU clock trace");
 
     while(!cpu->halted && cycle < MAX_CLOCK_CYCLES) {
+        CPU before;
+        memcpy(&before, cpu, sizeof(before));
         uint16_t fetched_address = cpu->spr.pc;
         execute_instruction(cpu);
         cycle++;
 
         DecodedInstruction decoded = decode_instruction(cpu->spr.ir);
-        printf("%5u  0x%04X  0x%04X  %-5s %-12s 0x%04X  0x%04X  0x%04X  0x%04X\n",
+        print_cpu_state(
             cycle,
             fetched_address,
-            cpu->spr.ir,
-            opcode_name(decoded.opcode),
-            mode_name(decoded.mode),
-            cpu->spr.pc,
-            cpu->spr.sp,
-            gpr_read(&cpu->gpr, 0),
-            gpr_read(&cpu->gpr, 1));
+            &before,
+            cpu,
+            &decoded
+        );
+
+        if(decoded.opcode == CALL) {
+            char title[96];
+            call_depth++;
+            snprintf(
+                title,
+                sizeof(title),
+                "Memory after CALL: entered factorial(%u), depth %u",
+                gpr_read(&cpu->gpr, 0),
+                call_depth
+            );
+            print_all_segments(cpu, title);
+        }else if(decoded.opcode == RET) {
+            char title[112];
+            snprintf(
+                title,
+                sizeof(title),
+                "Memory after RET: result %u returned to PC 0x%04X, depth %u",
+                gpr_read(&cpu->gpr, 0),
+                cpu->spr.pc,
+                call_depth > 0u ? call_depth - 1u : 0u
+            );
+            print_all_segments(cpu, title);
+            if(call_depth > 0u) {
+                call_depth--;
+            }
+        }
     }
 
     return cycle;

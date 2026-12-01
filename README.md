@@ -27,8 +27,10 @@ The program:
 2. Hand-translates the C program into the team's assembly and binary ISA.
 3. Loads instructions into Code and input/result values into Data.
 4. Reserves separate Code, Data, Heap, and Stack segments.
-5. Displays the initial and final four-segment memory states.
-6. Simulates and displays each fetch-decode-execute CPU clock cycle.
+5. Displays four-segment memory at initialization, after every `CALL` and
+   `RET`, and at program completion.
+6. Displays every fetch-decode-execute clock with all SPRs, all 16 GPRs,
+   ALU/data-path inputs and result, and the `Z`, `N`, `C`, and `V` flags.
 
 ## Current Foundation
 
