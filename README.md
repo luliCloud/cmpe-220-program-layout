@@ -21,18 +21,8 @@ Tested on macOS with Apple Clang. The project uses standard C11 and Make.
 
 ## Viewing Long Output
 
-View the CPU trace one page at a time:
-
 ```sh
 make run | less
-```
-
-In `less`, press `g` for the top, `G` for the bottom, and `q` to exit.
-
-Save the complete test output to a file:
-
-```sh
-make test > test_output.txt 2>&1
 ```
 
 ## Project 2 Program
