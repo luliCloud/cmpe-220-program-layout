@@ -3,3 +3,4 @@ examples/
 build/
 .DS_Store
 ~$*.docx
+test_output.txt
