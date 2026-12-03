@@ -286,7 +286,7 @@ static int push_word(CPU *cpu, uint16_t value){
 
     uint16_t saved_mar = cpu -> spr.mar;
     uint16_t saved_mdr = cpu -> spr.mdr;
-    uint16_t address = (uint16_t)(cpu -> spr.sp - 2);
+    uint16_t address = (uint16_t)(cpu -> spr.sp - WORD_SIZE_BYTES);
 
     cpu -> spr.mar = address;
     cpu -> spr.mdr = value;
@@ -323,7 +323,7 @@ static int pop_word(CPU *cpu, uint16_t *value){
     }
 
     *value = cpu -> spr.mdr;
-    cpu -> spr.sp = (uint16_t)(cpu -> spr.sp + 2);
+    cpu -> spr.sp = (uint16_t)(cpu -> spr.sp + WORD_SIZE_BYTES);
     return 1;
 }
 

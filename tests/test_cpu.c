@@ -305,6 +305,7 @@ static void test_factorial_program(void) {
     uint16_t minimum_sp = STACK_EMPTY_ADDRESS;
 
     init_cpu(&cpu);
+    /* Load the same recursive machine-code table used by the simulator. */
     for(size_t index = 0; index < FACTORIAL_PROGRAM_COUNT; index++) {
         write_word(
             &cpu,

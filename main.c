@@ -1,7 +1,6 @@
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "cpu.h"
 #include "memory_layout.h"
@@ -313,8 +312,7 @@ static unsigned run_factorial(CPU *cpu) {
     puts("\nTable 2. Complete Fetch-Decode-Execute CPU clock trace");
 
     while(!cpu->halted && cycle < MAX_CLOCK_CYCLES) {
-        CPU before;
-        memcpy(&before, cpu, sizeof(before));
+        CPU before = *cpu;
         uint16_t fetched_address = cpu->spr.pc;
         execute_instruction(cpu);
         cycle++;

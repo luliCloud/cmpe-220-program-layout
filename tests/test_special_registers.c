@@ -23,10 +23,10 @@ static void test_initialization(void) {
         .mar = 0x3333,
         .mdr = 0x4444,
         .flags = {
-            .n = true, // n for negative
-            .z = true, // z for zero
-            .c = true, // c for carry
-            .v = true, // v for overflow
+            .n = true,
+            .z = true,
+            .c = true,
+            .v = true,
         },
     };
 

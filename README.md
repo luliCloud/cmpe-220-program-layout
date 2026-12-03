@@ -17,7 +17,7 @@ make run-c  # Run the original recursive C reference program
 make clean  # Remove generated build files
 ```
 
-The commands work on macOS with Apple Clang and on Linux with GCC or Clang.
+Tested on macOS with Apple Clang. The project uses standard C11 and Make.
 
 ## Project 2 Program
 
@@ -31,16 +31,6 @@ The program:
    `RET`, and at program completion.
 6. Displays every fetch-decode-execute clock with all SPRs, all 16 GPRs,
    ALU/data-path inputs and result, and the `Z`, `N`, `C`, and `V` flags.
-
-## Current Foundation
-
-- 16-bit instructions
-- 16 general-purpose registers
-- 256 bytes of byte-addressed RAM
-- `PC`, `IR`, `MAR`, `MDR`, and `SP` special-purpose registers
-- Zero, negative, carry, and signed-overflow flags
-- Arithmetic, memory, branch, stack, call, and return instructions
-- Automated memory, SPR, ALU, and CPU tests
 
 ## Repository Layout
 

@@ -4,6 +4,7 @@
 #define WORD_SIZE_BYTES 2u
 #define MEMORY_SIZE 0x0100u
 
+/* Code, data, and heap are fixed; the stack grows down from 0x0100. */
 #define CODE_START 0x0000u
 #define CODE_LIMIT 0x0080u
 
