@@ -54,8 +54,11 @@ $(SPECIAL_REGISTERS_TEST): tests/test_special_registers.c special_registers.c sp
 $(ALU_TEST): tests/test_alu.c alu.c alu.h cpu.c cpu.h gpr.c gpr.h memory.c memory.h memory_layout.h special_registers.c special_registers.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_alu.c alu.c cpu.c gpr.c memory.c special_registers.c -o $@
 
-$(CPU_TEST): tests/test_cpu.c cpu.c cpu.h opcode.h alu.c alu.h gpr.c gpr.h memory.c memory.h memory_layout.h special_registers.c special_registers.h flags.h | $(TEST_BUILD_DIR)
-	$(CC) $(CFLAGS) -I. tests/test_cpu.c cpu.c alu.c gpr.c memory.c special_registers.c -o $@
+$(CPU_TEST): tests/test_cpu.c programs/factorial_program.c programs/factorial_program.h \
+	cpu.c cpu.h opcode.h alu.c alu.h gpr.c gpr.h memory.c memory.h \
+	memory_layout.h special_registers.c special_registers.h flags.h | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) -I. tests/test_cpu.c programs/factorial_program.c \
+		cpu.c alu.c gpr.c memory.c special_registers.c -o $@
 
 $(MEMORY_LAYOUT_TEST): tests/test_memory_layout.c memory_layout.h cpu.c cpu.h opcode.h alu.c alu.h gpr.c gpr.h memory.c memory.h special_registers.c special_registers.h flags.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -I. tests/test_memory_layout.c cpu.c alu.c gpr.c memory.c special_registers.c -o $@

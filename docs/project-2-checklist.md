@@ -2,16 +2,16 @@
 
 ## Program
 
-- [ ] Recursive C function called from `main`
-- [ ] Manual C-to-assembly translation
-- [ ] Binary machine instructions loaded into simulated RAM
-- [ ] Working `CALL`, `RET`, `PUSH`, and `POP` behavior
-- [ ] Code, data, heap, and stack memory segments
-- [ ] Memory display for every recursive call and final state
-- [ ] Fetch-decode-execute clock trace
-- [ ] CPU state display: SPR, GPR, ALU, and flags
-- [ ] Binary and ASCII memory representations
-- [ ] Automated tests
+- [x] Recursive C function called from `main`
+- [x] Manual C-to-assembly translation
+- [x] Binary machine instructions loaded into simulated RAM
+- [x] Working `CALL`, `RET`, `PUSH`, and `POP` behavior
+- [x] Code, data, heap, and stack memory segments
+- [x] Memory display for every recursive call and final state
+- [x] Fetch-decode-execute clock trace
+- [x] CPU state display: SPR, GPR, ALU, and flags
+- [x] Binary and ASCII memory representations
+- [x] Automated tests
 
 ## PDF Report
 
@@ -32,5 +32,6 @@
 
 - [ ] PDF report
 - [ ] ZIP containing all C source files
-- [ ] README with exact compile and run commands
-- [ ] Clean build succeeds on macOS and Linux
+- [x] README with exact compile and run commands
+- [x] Clean build succeeds on macOS
+- [ ] Clean build succeeds on Linux

@@ -1,3 +1,5 @@
 simulator
 examples/
 build/
+.DS_Store
+~$*.docx

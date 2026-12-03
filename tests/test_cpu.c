@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "cpu.h"
+#include "programs/factorial_program.h"
 
 static int tests_run;
 static int tests_failed;
@@ -297,35 +298,51 @@ static void test_stack_and_control_execution(void) {
 }
 
 static void test_factorial_program(void) {
-    static const uint16_t program[] = {
-        0x1021u,
-        0x5121u,
-        0x1130u,
-        0x0ED2u,
-        0x1006u,
-        0x1125u,
-        0x04D1u,
-        0x0F83u,
-        0x001Bu
-    };
     CPU cpu;
-    unsigned cycles = 0;
+    unsigned cycles = 0u;
+    unsigned call_count = 0u;
+    unsigned return_count = 0u;
+    uint16_t minimum_sp = STACK_EMPTY_ADDRESS;
 
     init_cpu(&cpu);
-    for(size_t index = 0; index < sizeof(program) / sizeof(program[0]); index++) {
-        write_word(&cpu, (uint16_t)(index * 2u), program[index]);
+    for(size_t index = 0; index < FACTORIAL_PROGRAM_COUNT; index++) {
+        write_word(
+            &cpu,
+            (uint16_t)(CODE_START + index * WORD_SIZE_BYTES),
+            FACTORIAL_PROGRAM[index].machine_code
+        );
     }
+    write_word(&cpu, FACTORIAL_INPUT_ADDRESS, FACTORIAL_INPUT);
+    write_word(&cpu, FACTORIAL_RESULT_ADDRESS, 0u);
+    cpu.spr.pc = CODE_START;
 
-    while(!cpu.halted && cycles < 64) {
+    while(!cpu.halted && cycles < 64u) {
+        DecodedInstruction instruction = decode_instruction(
+            read_word(&cpu, cpu.spr.pc)
+        );
+        if(instruction.opcode == CALL) {
+            call_count++;
+        }else if(instruction.opcode == RET) {
+            return_count++;
+        }
+
         execute_instruction(&cpu);
         cycles++;
+
+        if(cpu.spr.sp < minimum_sp) {
+            minimum_sp = cpu.spr.sp;
+        }
     }
 
     CHECK(cpu.halted == true);
-    CHECK(cycles == 26);
-    CHECK(gpr_read(&cpu.gpr, 0) == 120);
-    CHECK(gpr_read(&cpu.gpr, 1) == 1);
-    CHECK(read_word(&cpu, 0x1E) == 120);
+    CHECK(cycles == 43u);
+    CHECK(gpr_read(&cpu.gpr, 0) == FACTORIAL_EXPECTED_RESULT);
+    CHECK(read_word(&cpu, FACTORIAL_RESULT_ADDRESS) ==
+        FACTORIAL_EXPECTED_RESULT);
+    CHECK(minimum_sp == 0x00EEu);
+    CHECK(cpu.spr.sp == STACK_EMPTY_ADDRESS);
+    CHECK(call_count == 5u);
+    CHECK(return_count == 5u);
 }
 
 int main(void) {
