@@ -5,6 +5,7 @@
 #include "cpu.h"
 #include "memory_layout.h"
 #include "programs/factorial_program.h"
+#include "trace.h"
 
 #define MAX_CLOCK_CYCLES 128u
 #define WORDS_PER_ROW 8u
@@ -31,15 +32,6 @@ static const char *mode_name(uint8_t mode) {
     };
 
     return names[mode & 0x07u];
-}
-
-static void print_binary16(uint16_t value) {
-    for(int bit = 15; bit >= 0; bit--) {
-        putchar((value & (uint16_t)(1u << bit)) != 0u ? '1' : '0');
-        if(bit == 12 || bit == 8 || bit == 5) {
-            putchar(' ');
-        }
-    }
 }
 
 static char printable_byte(uint8_t value) {
@@ -88,7 +80,7 @@ static void print_program_listing(void) {
         uint16_t address = (uint16_t)(CODE_START + index * WORD_SIZE_BYTES);
         printf("0x%04X   0x%04X   ",
             address, FACTORIAL_PROGRAM[index].machine_code);
-        print_binary16(FACTORIAL_PROGRAM[index].machine_code);
+        fprint_binary16(stdout, FACTORIAL_PROGRAM[index].machine_code);
         printf("  %s\n", FACTORIAL_PROGRAM[index].assembly);
     }
 }
@@ -153,17 +145,18 @@ static uint16_t trace_binary_right(
     return instruction->operand2;
 }
 
-static void print_gpr_state(const CPU *cpu) {
-    for(unsigned row = 0u; row < GPR_COUNT; row += 4u) {
-        fputs(row == 0u ? "GPR:   " : "       ", stdout);
-        for(unsigned index = row; index < row + 4u; index++) {
-            printf("R%02u=0x%04X%s",
-                index,
-                gpr_read(&cpu->gpr, index),
-                index + 1u == row + 4u ? "" : "  ");
-        }
-        putchar('\n');
-    }
+static void print_trace_header(const char *name_column) {
+    char buffer[64];
+
+    format_binary_table_header(buffer, sizeof(buffer), name_column);
+    fputs(buffer, stdout);
+}
+
+static void print_trace_value(const char *name, uint16_t value) {
+    char buffer[64];
+
+    format_value_row(buffer, sizeof(buffer), name, value);
+    fputs(buffer, stdout);
 }
 
 static void print_alu_state(
@@ -266,12 +259,11 @@ static void print_alu_state(
             break;
     }
 
-    printf("ALU:   OP=%-5s  A=0x%04X  B=0x%04X  %s=0x%04X\n",
-        opcode_name(instruction->opcode),
-        input_a,
-        input_b,
-        result_name,
-        result);
+    printf("ALU     operation=%s\n", opcode_name(instruction->opcode));
+    print_trace_header("Field");
+    print_trace_value("inputA", input_a);
+    print_trace_value("inputB", input_b);
+    print_trace_value(result_name, result);
 }
 
 static void print_cpu_state(
@@ -282,21 +274,18 @@ static void print_cpu_state(
     const DecodedInstruction *instruction
 ) {
     printf("\n---------------- CLOCK %02u ----------------\n", cycle);
-    printf("FETCH:  address=0x%04X  instruction=0x%04X\n",
+    printf("FETCH:  address=0x%04X  instruction=0x%04X  ",
         fetched_address,
         after->spr.ir);
+    fprint_binary16(stdout, after->spr.ir);
+    putchar('\n');
     printf("DECODE: opcode=%-5s  mode=%-12s  operand1=0x%X  operand2=0x%X\n",
         opcode_name(instruction->opcode),
         mode_name(instruction->mode),
         instruction->operand1,
         instruction->operand2);
-    printf("SPR:    PC=0x%04X  IR=0x%04X  MAR=0x%04X  MDR=0x%04X  SP=0x%04X\n",
-        after->spr.pc,
-        after->spr.ir,
-        after->spr.mar,
-        after->spr.mdr,
-        after->spr.sp);
-    print_gpr_state(after);
+    trace_print_spr(stdout, after);
+    trace_print_gpr(stdout, after);
     print_alu_state(before, after, instruction);
     printf("FLAGS: Z=%u  N=%u  C=%u  V=%u\n",
         after->spr.flags.z ? 1u : 0u,
