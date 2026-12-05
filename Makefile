@@ -1,6 +1,7 @@
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic -Werror
-CPPFLAGS ?= -I.
+CPPFLAGS ?=
+override CPPFLAGS += -I.
 
 BUILD_DIR := build
 TEST_BUILD_DIR := build/tests
