@@ -322,7 +322,16 @@ static int pop_word(CPU *cpu, uint16_t *value){
         return 0;
     }
 
-    *value = cpu -> spr.mdr;
+    uint16_t popped_value = cpu -> spr.mdr;
+    cpu -> spr.mdr = 0u;
+    if(!write_memory(&cpu -> memory, &cpu -> spr)){
+        cpu -> spr.mar = saved_mar;
+        cpu -> spr.mdr = saved_mdr;
+        return 0;
+    }
+
+    cpu -> spr.mdr = popped_value;
+    *value = popped_value;
     cpu -> spr.sp = (uint16_t)(cpu -> spr.sp + WORD_SIZE_BYTES);
     return 1;
 }

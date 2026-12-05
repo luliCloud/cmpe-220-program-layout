@@ -153,6 +153,8 @@ static void test_data_movement_and_control(void) {
     CHECK(alu_pop(&cpu, 4) == 1);
     CHECK(gpr_read(&cpu.gpr, 4) == 0xABCD);
     CHECK(cpu.spr.sp == MEMORY_SIZE);
+    CHECK(cpu.memory.data[MEMORY_SIZE - 2] == 0u);
+    CHECK(cpu.memory.data[MEMORY_SIZE - 1] == 0u);
     CHECK(alu_pop(&cpu, 4) == 0);
     CHECK(gpr_read(&cpu.gpr, 4) == 0xABCD);
 
@@ -163,6 +165,8 @@ static void test_data_movement_and_control(void) {
     CHECK(alu_ret(&cpu) == 1);
     CHECK(cpu.spr.pc == 0x0010);
     CHECK(cpu.spr.sp == MEMORY_SIZE);
+    CHECK(cpu.memory.data[MEMORY_SIZE - 2] == 0u);
+    CHECK(cpu.memory.data[MEMORY_SIZE - 1] == 0u);
     CHECK(alu_ret(&cpu) == 0);
     CHECK(cpu.spr.pc == 0x0010);
 

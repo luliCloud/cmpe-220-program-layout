@@ -276,6 +276,7 @@ static void test_stack_and_control_execution(void) {
     run_instruction(&cpu, 2, POP, MODE_REGISTER_REGISTER, 2, 0);
     CHECK(gpr_read(&cpu.gpr, 2) == 0x1357u);
     CHECK(cpu.spr.sp == MEMORY_SIZE);
+    CHECK(read_word(&cpu, MEMORY_SIZE - 2) == 0u);
 
     run_instruction(&cpu, 0, CALL, MODE_ADDRESS, 0, 2);
     CHECK(cpu.spr.pc == 0x20);
@@ -285,6 +286,7 @@ static void test_stack_and_control_execution(void) {
     run_instruction(&cpu, 0x20, RET, MODE_REGISTER_REGISTER, 0, 0);
     CHECK(cpu.spr.pc == 2);
     CHECK(cpu.spr.sp == MEMORY_SIZE);
+    CHECK(read_word(&cpu, MEMORY_SIZE - 2) == 0u);
 
     run_instruction(&cpu, 0, NOP, MODE_REGISTER_REGISTER, 0, 0);
     CHECK(cpu.spr.pc == 2);
@@ -344,6 +346,11 @@ static void test_factorial_program(void) {
     CHECK(cpu.spr.sp == STACK_EMPTY_ADDRESS);
     CHECK(call_count == 5u);
     CHECK(return_count == 5u);
+    for(uint16_t address = STACK_LOW_ADDRESS;
+        address < STACK_HIGH_LIMIT;
+        address = (uint16_t)(address + WORD_SIZE_BYTES)) {
+        CHECK(read_word(&cpu, address) == 0u);
+    }
 }
 
 int main(void) {
